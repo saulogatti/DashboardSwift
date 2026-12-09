@@ -13,11 +13,22 @@ actor TaskRepository: ModelActor, TaskRepositoryProtocol {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
     private let apiClient: APIClient
+    
 
     init(modelContainer: ModelContainer, apiClient: APIClient) {
         self.apiClient = apiClient
         self.modelContainer = modelContainer
         self.modelExecutor = DefaultSerialModelExecutor(modelContext: ModelContext(modelContainer))
+        self.modelExecutor.modelContext.insert(TaskEntity(
+            id: UUID(),
+            title: "Title 1",
+            isCompleted: false
+        ))
+        self.modelExecutor.modelContext.insert(TaskEntity(
+            id: UUID(),
+            title: "Title 2",
+            isCompleted: false
+        ))
     }
     
     func fetchTasks() async throws -> [TaskItem] {

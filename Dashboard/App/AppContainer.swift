@@ -27,8 +27,9 @@ final class AppContainer {
             fatalError("Falha ao inicializar o ModelContainer do SwiftData: \(error)")
         }
         
+
         // 2. Cria o cliente de API (struct sem estado)
-        let baseURL = URL(string: "https://sua-api-de-estudo.com")!
+        let baseURL = URL(string: "https://api.github.com/")!
         self.apiClient = APIClient(
             baseURL: baseURL,
             authManager: AuthManager(refreshURL: baseURL)

@@ -13,7 +13,13 @@ struct ContentView: View {
                     listProjects: [ProjectModel(name: "Primeiro", description: "Projeto teste", id: 1)]
                 )
             }
-            
+            NavigationLink("Abrir TasksList") {
+                TaskListView(
+                    viewModel: AppContainer(useInMemoryStorage: true)
+                        .makeTaskListViewModel()
+                )
+            }
+            .navigationTitle("TasksList")
         }
         
     }
