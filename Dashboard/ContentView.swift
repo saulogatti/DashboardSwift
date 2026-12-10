@@ -4,13 +4,28 @@ import SwiftUI
 struct ContentView: View {
     var body: some View {
         NavigationStack {
+            NavigationLink("Login") {
+                LoginView(
+                    viewModel: LoginViewModel(
+                        access: "Teste Saulo",
+                        isLoading: true, repository: LoginRepository()
+                    ),
+                    viewUserModel: FormUserModel()
+                )
+            }
             NavigationLink("Abrir projeto") {
                 ProjectBoardView()
             }
             .navigationTitle("Projetos")
             NavigationLink("Abrir Lista") {
                 ListProjects(
-                    listProjects: [ProjectModel(name: "Primeiro", description: "Projeto teste", id: 1)]
+                    listProjects: [
+                        ProjectModel(
+                            name: "Primeiro",
+                            description: "Projeto teste",
+                            id: 1
+                        )
+                    ]
                 )
             }
             NavigationLink("Abrir TasksList") {
@@ -21,7 +36,7 @@ struct ContentView: View {
             }
             .navigationTitle("TasksList")
         }
-        
+
     }
 }
 
