@@ -27,10 +27,18 @@ final class LoginViewModel {
     var isLoading: Bool = true
 
     func loadData() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
-            self.isLoading = false
-            self.access = "Teste apos delay"
+        let result = self.repository.loadGitHubAppToken();
+        switch result {
+            case .success(let token):
+                print("\(token)")
+                self.access = token
+                self.isLoading = false
+            case .failure(let error):
+                print("\(error)")
+                self.access = error.localizedDescription
+                self.isLoading = false
         }
+        
     }
     
     func login(userName: String, password : String, tokenKey: String) {

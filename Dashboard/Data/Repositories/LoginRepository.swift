@@ -8,12 +8,21 @@
 import Foundation
 import Combine
 class LoginRepository : LoginRepositoryProtocol {
+    func makeLogin(userName: String, password: String) -> Result<String, any Error> {
+        return .success("Teste")
+    }
+
+    func loadGitHubAppToken() -> Result<String, any Error> {
+        do {
+            let githubApp = try GitHubAppConfig.load().clientID
+            return .success(githubApp)
+        } catch {
+            return .failure(error)
+        }
+    }
+
     init(){
         
-    }
-    func makeLogin(userName: String, password: String) -> AnyPublisher<Bool, any Error> {
-        // TODO: implementar quando ter rede
-        Result<Bool, Error>.success(true).publisher.eraseToAnyPublisher()
     }
     
 }
