@@ -6,9 +6,10 @@
 //
 
 import Foundation
-import Combine
+
 protocol LoginRepositoryProtocol {
-    func makeLogin(userName: String, password: String) -> AnyPublisher<Bool, Error>
+    func makeLogin(userName: String, password: String) -> Result<String, Error>
+    func loadGitHubAppToken() -> Result<String, Error>
 }
 
 

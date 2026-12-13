@@ -1,46 +1,66 @@
 # Dashboard
 
-Projeto pessoal e privado para aprender e aprofundar conhecimentos em SwiftUI por meio da construção de uma dashboard de projetos inspirada no GitHub Projects.
+Projeto de uma dashboard de issues do GitHub.
 
-## Propósito
+## Como rodar
 
-Desenvolver a aplicação de forma incremental, praticando a criação de interfaces, navegação, modelagem de dados e gerenciamento de estado em SwiftUI. Cada etapa deve ajudar a compreender as decisões de implementação e a organização do código.
+O login usa um GitHub App com device flow, e o app lê as issues dos repositórios onde esse
+GitHub App está instalado. O app só precisa do **client ID**: não existe
+client secret nem chave privada no binário, porque o GitHub dispensa o secret no refresh
+quando o token veio do device flow.
 
-## Experiência planejada
+O client ID não é segredo (qualquer cliente de device flow expõe o seu), mas ele fica fora
+do git pra cada pessoa usar o próprio GitHub App.
 
-O fluxo principal terá duas telas:
+### 1. Registrar o GitHub App
 
-1. **Lista de projetos:** apresenta os projetos disponíveis e permite escolher qual abrir.
-2. **Quadro do projeto:** apresenta as tarefas do projeto selecionado em colunas, como “A fazer”, “Em andamento” e “Concluído”.
+1. No GitHub, abra **Settings > Developer settings > GitHub Apps > New GitHub App**.
+2. Preencha:
+   - **GitHub App name:** qualquer nome livre (o nome é global no GitHub).
+   - **Homepage URL:** o endereço deste repositório.
+   - **Callback URL:** deixe vazio. O device flow não usa redirect.
+   - **Expire user authorization tokens:** marcado. É isso que gera o refresh token.
+   - **Request user authorization (OAuth) during installation:** desmarcado.
+   - **Enable Device Flow:** marcado.
+   - **Webhook > Active:** desmarcado. O app não recebe eventos.
+3. Permissões (só leitura):
 
-Cada projeto terá seu próprio quadro e suas próprias tarefas.
+   | Onde | Permissão | Nível | Pra quê |
+   |---|---|---|---|
+   | Repository | Metadata | Read-only | Obrigatória; listar repositórios e dados básicos. |
+   | Repository | Issues | Read-only | Ler issues, labels e milestones. |
 
-## Escopo pessoal
+   Mais nada: nenhuma permissão em **Organization** nem em **Account**, e nada de
+   **Repository > Projects**.
+4. **Where can this GitHub App be installed?** Only on this account.
+5. Clique em **Create GitHub App** e copie o **Client ID** (começa com `Iv`). Não é o App ID.
+   Não gere client secret nem private key: o app não usa nenhum dos dois.
+6. Na página do app, clique em **Install App**, instale na sua conta e escolha
+   **Only select repositories**, marcando só os repositórios cujas issues o Pulso deve ler.
+   O token de usuário só enxerga os repositórios onde o app está instalado; pra incluir outro
+   depois, é só editar a instalação.
+### 2. Configurar o client ID
 
-A aplicação será utilizada pelo próprio autor. Todos os dados utilizados serão pessoais, e a futura integração com o GitHub utilizará sua própria conta. O projeto não prevê dados de terceiros nem suporte a múltiplos usuários nesta fase.
+mkdir -p Dashboard/Config
+cp Config/GitHubApp.example.plist Dashboard/Config/GitHubApp.plist
+```
 
-Credenciais e tokens de acesso deverão permanecer fora do código e do repositório.
+Edite `Dashboard/Config/GitHubApp.plist` e troque `COLOQUE_SEU_CLIENT_ID` pelo Client ID.
+O arquivo está no `.gitignore`. Confira antes do primeiro commit:
 
-## Evolução planejada
+```sh
+git check-ignore -v Dashboard/Config/GitHubApp.plist
 
-- Começar com dados locais de exemplo para desenvolver e compreender a interface.
-- Implementar a lista de projetos e a navegação para o quadro selecionado.
-- Construir as colunas e os cartões de tarefas.
-- Adicionar criação de tarefas e mudança de status gradualmente.
-- Explorar persistência local e outras interações conforme o aprendizado avançar.
-- Integrar com o GitHub em uma etapa futura.
+Se o comando não imprimir nada, o arquivo **não** está ignorado. Pare e corrija o `.gitignore`.
 
-Esta lista descreve a direção do projeto, não funcionalidades já concluídas. Os detalhes da integração com o GitHub serão definidos posteriormente.
+### 3. Rodar
 
-## Princípios de desenvolvimento
+Abra `Dashboard.xcodeproj` no Xcode, escolha um simulador e rode. Sem o
+`GitHubApp.plist` o app abre, mas o login avisa que falta o client ID.
 
-- Avançar em etapas pequenas e funcionais.
-- Priorizar o entendimento do código e das APIs utilizadas.
-- Seguir os padrões existentes no projeto.
-- Separar a lógica de negócio da apresentação.
-- Preferir async/await para operações assíncronas.
-- Validar alterações de código com a compilação no Xcode e testes quando apropriado.
-
+Tokens: o access token dura 8 horas e o refresh token 6 meses. Depois disso, login de novo.
+Referências: [Generating a user access token for a GitHub App](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+e [Refreshing user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens).
 ## Tecnologias
 
 - Swift
