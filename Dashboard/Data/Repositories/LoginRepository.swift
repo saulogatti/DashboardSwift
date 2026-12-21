@@ -10,7 +10,7 @@ import Foundation
 struct LoginRepository: LoginRepositoryProtocol {
     let tokenStore: TokenStore
     let authManager: AuthManager
-    let apiClient: APIClient
+    let apiClient: GitHubClient
     private let oauth: GitHubOAuthClient
     var sleep: (Duration) async throws -> Void
 
@@ -23,7 +23,7 @@ struct LoginRepository: LoginRepositoryProtocol {
         self.tokenStore = tokenStore
         self.oauth = GitHubOAuthClient(loadClientID: loadClientID, send: send)
         self.authManager = AuthManager(tokenStore: tokenStore, oauth: oauth)
-        self.apiClient = APIClient(authManager: authManager, send: send)
+        self.apiClient = GitHubClient(authManager: authManager, send: send)
         self.sleep = sleep
     }
 

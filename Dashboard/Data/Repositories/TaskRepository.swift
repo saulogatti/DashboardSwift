@@ -12,10 +12,10 @@ import Foundation
 actor TaskRepository: ModelActor, TaskRepositoryProtocol {
     nonisolated let modelContainer: ModelContainer
     nonisolated let modelExecutor: any ModelExecutor
-    private let apiClient: APIClient
+    private let apiClient: GitHubClient
     
 
-    init(modelContainer: ModelContainer, apiClient: APIClient) {
+    init(modelContainer: ModelContainer, apiClient: GitHubClient) {
         self.apiClient = apiClient
         self.modelContainer = modelContainer
         self.modelExecutor = DefaultSerialModelExecutor(modelContext: ModelContext(modelContainer))
