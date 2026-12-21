@@ -1,32 +1,17 @@
-O que eu preciso fazer:
+# Autenticação com o GitHub
 
-1. Defina o modelo de projeto. (feito: ProjectModel)
-Comece com ProjectModel: identificador, nome e descrição. Pense: quais dados pertencem ao projeto e quais pertencem às tarefas?
+- [x] Implementar `GitHubClient` como `actor` usando `URLSession` com async/await.
+- [x] Usar o token do `TokenStore` nas requisições autenticadas e repetir a chamada uma única vez após um 401 e a renovação.
+- [x] Compartilhar a renovação entre requisições simultâneas e reutilizar o token novo em caso de 401 atrasado.
+- [x] Salvar o par de tokens no Keychain antes de liberar as requisições em espera.
+- [x] Encerrar a sessão sem novas tentativas quando o refresh token expirar ou for revogado.
+- [x] Substituir a rede nos testes para evitar chamadas reais ao GitHub.
+- [x] Verificar com Swift Testing que 10 requisições simultâneas com 401 geram uma única renovação e terminam com sucesso.
+- [x] Testar falhas de renovação, incluindo credenciais inválidas e erros temporários de rede.
 
-2. Mostre alguns projetos locais. (feito: ListProjects, com um exemplo só)
-Crie três exemplos e exiba usando List e ForEach. Aqui você pratica Identifiable e entende como o SwiftUI transforma dados em interface.
+## Estrutura atual
 
-3. Extraia a apresentação de um projeto. (feito: ProjectRowView)
-Crie uma ProjectRow que recebe um projeto e mostra nome e descrição. Ela pode receber o modelo como let, pois só precisa exibi-lo.
-
-4. Faça a navegação para o quadro. (feito: NavigationStack no ContentView)
-Explore NavigationStack e NavigationLink. Primeiro, a tela de destino pode mostrar apenas o nome do projeto selecionado.
-
-5. Monte um quadro estático. (falta)
-Experimente ScrollView(.horizontal), HStack e uma VStack para cada coluna. Comece com três colunas e cartões simples.
-
-6. Transforme as tarefas em dados. (em parte: existe TaskItem, falta o enum de status e as colunas)
-Crie um modelo de tarefa e um enum para os status. Depois, faça cada coluna mostrar as tarefas do status correspondente.
-
-7. Adicione interação aos poucos. (falta)
-Primeiro criar tarefa; depois mudar seu status por um menu. Deixe arrastar cartões e persistência para quando esse fluxo estiver funcionando.
-
-- Integrar dados com CoreData e sincronismo com Cloud
-- Login por device flow do GitHub, renovação de token e leitura de issues (ver README)
-
-
-Estrutura atual:
-
+```text
 Dashboard/
 ├── MyApp.swift                   # Ponto de entrada (@main)
 ├── ContentView.swift             # Navegação inicial entre as telas de estudo
@@ -37,7 +22,8 @@ Dashboard/
 │   └── GitHubAppConfig.swift     # Lê o client ID do GitHubApp.plist (fora do git)
 ├── Core/
 │   ├── Network/
-│   │   ├── APIClient.swift       # Cliente HTTP genérico com async/await
+│   │   ├── GitHubClient.swift    # Requisições autenticadas e repetição após 401
+│   │   ├── GitHubOAuthClient.swift # Device flow e renovação de tokens
 │   │   └── AuthManager.swift     # Token válido, renovação e logout
 │   └── Persistence/
 │       ├── PersistenceController.swift # Vazio por enquanto
@@ -64,9 +50,4 @@ Dashboard/
 │       └── ProjectRowView.swift
 └── Views/
     └── Utils/                    # SimpleMessageButton, SimpleMessageView
-    
-
-Para implementar o fluxo de login usando o Github App
-API: https://github.com/login/device/code     
-
-https://docs.github.com/pt/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token
+```

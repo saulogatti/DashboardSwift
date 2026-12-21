@@ -228,4 +228,24 @@ struct LoginViewModelTests {
         }
         #expect(user.name == nil)
     }
+
+    @Test func rejectedRefreshOutsideLoginSignsOutActiveProfile() async throws {
+        let server = Server([profile, "{}", #"{"error":"bad_refresh_token"}"#])
+        server.statuses = [200, 401, 400]
+        try await server.seed()
+        let repository = server.repository()
+        let model = LoginViewModel(repository: repository)
+        await model.restoreSession()
+        guard case .authenticated = model.state else {
+            Issue.record("Esperava sessão autenticada")
+            return
+        }
+        await #expect(throws: URLError(.userAuthenticationRequired)) {
+            try await repository.apiClient.request(endpoint: "user") as GitHubUser
+        }
+        guard case .signedOut = model.state else {
+            Issue.record("A sessão deveria refletir o logout iniciado pelo cliente")
+            return
+        }
+    }
 }
