@@ -20,19 +20,20 @@ actor GitHubClient {
         let token = try await authManager.validToken()
         let first = try await response(for: request, token: token)
         if first.status == 401 {
-            let renewed = try await authManager.refreshToken()
+            let renewed = try await authManager.refreshToken(rejecting: token)
             let retry = try await response(for: request, token: renewed)
             return try decode(retry)
         }
         return try decode(first)
     }
 
-    private func response(for request: URLRequest, token: String) async throws -> (data: Data, status: Int) {
+    private func response(for request: URLRequest, token: AuthManager.Token) async throws -> (data: Data, status: Int) {
         try Task.checkCancellation()
         var request = request
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(token.value)", forHTTPHeaderField: "Authorization")
         let (data, response) = try await send(request)
         try Task.checkCancellation()
+        try await authManager.checkSession(for: token)
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
