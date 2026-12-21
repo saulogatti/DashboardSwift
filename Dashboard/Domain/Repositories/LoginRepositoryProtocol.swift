@@ -8,6 +8,7 @@
 import Foundation
 
 protocol LoginRepositoryProtocol {
+    var events: SessionEvents { get }
     func authenticatedUser() async throws -> GitHubUser?
     func requestDeviceCode() async throws -> DeviceCodeResponseDTO
     func waitForAuthorization(_ code: DeviceCodeResponseDTO) async throws

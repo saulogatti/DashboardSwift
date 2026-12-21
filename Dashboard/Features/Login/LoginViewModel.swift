@@ -22,10 +22,19 @@ final class LoginViewModel {
     }
 
     private let repository: LoginRepositoryProtocol
-    private(set) var state: State = .restoring
+    private var lastLogout = 0
+    private var currentState: State = .restoring
+    private(set) var state: State {
+        get { lastLogout == repository.events.logoutCount ? currentState : .signedOut }
+        set {
+            lastLogout = repository.events.logoutCount
+            currentState = newValue
+        }
+    }
 
     init(repository: LoginRepositoryProtocol) {
         self.repository = repository
+        lastLogout = repository.events.logoutCount
     }
 
     func restoreSession() async {

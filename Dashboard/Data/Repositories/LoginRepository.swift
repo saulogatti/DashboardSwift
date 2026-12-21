@@ -9,6 +9,7 @@ import Foundation
 
 struct LoginRepository: LoginRepositoryProtocol {
     let tokenStore: TokenStore
+    let events = SessionEvents()
     let authManager: AuthManager
     let apiClient: GitHubClient
     private let oauth: GitHubOAuthClient
@@ -22,7 +23,7 @@ struct LoginRepository: LoginRepositoryProtocol {
     ) {
         self.tokenStore = tokenStore
         self.oauth = GitHubOAuthClient(loadClientID: loadClientID, send: send)
-        self.authManager = AuthManager(tokenStore: tokenStore, oauth: oauth)
+        self.authManager = AuthManager(tokenStore: tokenStore, oauth: oauth, events: events)
         self.apiClient = GitHubClient(authManager: authManager, send: send)
         self.sleep = sleep
     }
@@ -33,7 +34,6 @@ struct LoginRepository: LoginRepositoryProtocol {
             return try await apiClient.request(endpoint: "user") as GitHubUser
         } catch let error as URLError where error.code == .userAuthenticationRequired {
             try Task.checkCancellation()
-            try await authManager.logout()
             return nil
         }
     }
@@ -82,7 +82,7 @@ struct LoginRepository: LoginRepositoryProtocol {
 
             let tokens = try oauth.decodeTokens(data)
             try Task.checkCancellation()
-            try await tokenStore.save(tokens)
+            try await authManager.startSession(tokens)
             return
         }
         throw DeviceAuthorizationError.expired

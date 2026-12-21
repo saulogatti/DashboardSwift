@@ -1,4 +1,15 @@
 import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class SessionEvents {
+    private(set) var logoutCount = 0
+
+    func didLogout() {
+        logoutCount += 1
+    }
+}
 
 actor AuthManager {
     struct Token: Sendable {
@@ -12,11 +23,13 @@ actor AuthManager {
     private var refreshTask: Task<Token, Error>?
     private let tokenStore: TokenStore
     private let oauth: GitHubOAuthClient
+    private let events: SessionEvents
 
     @MainActor
-    init(tokenStore: TokenStore, oauth: GitHubOAuthClient) {
+    init(tokenStore: TokenStore, oauth: GitHubOAuthClient, events: SessionEvents = SessionEvents()) {
         self.tokenStore = tokenStore
         self.oauth = oauth
+        self.events = events
     }
 
     func checkSession(for token: Token) throws {
@@ -58,10 +71,18 @@ actor AuthManager {
         let task = Task<Token, Error> {
             defer { refreshTask = nil }
             try Task.checkCancellation()
-            guard !credential.isRefreshTokenExpired(at: .now) else {
-                throw URLError(.userAuthenticationRequired)
+            let tokens: TokenResponseDTO
+            do {
+                guard !credential.isRefreshTokenExpired(at: .now) else {
+                    throw URLError(.userAuthenticationRequired)
+                }
+                tokens = try await oauth.refresh(credential.refreshToken)
+            } catch let error as URLError where error.code == .userAuthenticationRequired {
+                try Task.checkCancellation()
+                // Não chamar logout() aqui, pois ele aguarda a própria tarefa de refresh.
+                try await invalidateSession()
+                throw error
             }
-            let tokens = try await oauth.refresh(credential.refreshToken)
             try Task.checkCancellation()
             try await tokenStore.save(tokens)
             refreshVersion += 1
@@ -74,6 +95,7 @@ actor AuthManager {
     private func invalidateSession() async throws {
         session = UUID()
         try await tokenStore.logout()
+        await events.didLogout()
     }
 
     func startSession(_ tokens: TokenResponseDTO) async throws {

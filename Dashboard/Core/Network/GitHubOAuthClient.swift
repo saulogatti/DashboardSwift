@@ -51,6 +51,9 @@ struct GitHubOAuthClient: Sendable {
 
         let (data, response) = try await send(request)
         try Task.checkCancellation()
+        guard let http = response as? HTTPURLResponse, http.statusCode < 500 else {
+            throw URLError(.badServerResponse)
+        }
         if let failure = try? JSONDecoder().decode(OAuthError.self, from: data) {
             switch failure.error {
             case "access_denied": throw DeviceAuthorizationError.denied
@@ -60,7 +63,7 @@ struct GitHubOAuthClient: Sendable {
             default: throw failure
             }
         }
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+        guard http.statusCode == 200 else {
             throw URLError(.badServerResponse)
         }
         return data
