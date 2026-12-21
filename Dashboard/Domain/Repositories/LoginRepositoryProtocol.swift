@@ -8,8 +8,14 @@
 import Foundation
 
 protocol LoginRepositoryProtocol {
-    func makeLogin(userName: String, password: String) -> Result<String, Error>
-    func loadGitHubAppToken() -> Result<String, Error>
+    func authenticatedUser() async throws -> GitHubUser?
+    func requestDeviceCode() async throws -> DeviceCodeResponseDTO
+    func waitForAuthorization(_ code: DeviceCodeResponseDTO) async throws
 }
 
-
+enum DeviceAuthorizationError: Error {
+    case expired
+    case denied
+    case disabled
+    case invalidClient
+}

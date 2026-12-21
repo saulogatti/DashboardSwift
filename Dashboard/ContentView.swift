@@ -2,41 +2,61 @@ import Playgrounds
 import SwiftUI
 
 struct ContentView: View {
+    private let container: AppContainer
+    @State private var session: LoginViewModel
+    @State private var showingLogin = false
+    @State private var retry = 0
+
+    init(container: AppContainer) {
+        self.container = container
+        _session = State(initialValue: LoginViewModel(repository: container.loginRepository))
+    }
+
     var body: some View {
         NavigationStack {
-            NavigationLink("Login") {
-                LoginView(
-                    viewModel: LoginViewModel(
-                        access: "Teste Saulo",
-                        isLoading: true, repository: LoginRepository()
-                    ),
-                    viewUserModel: FormUserModel()
-                )
+            VStack(spacing: 16) {
+                switch session.state {
+                case .restoring:
+                    ProgressView("Carregando perfil…")
+                case .authenticated(let user):
+                    VStack {
+                        Text(user.name ?? user.login).font(.headline)
+                        Text("@\(user.login)").foregroundStyle(.secondary)
+                    }
+                case .profileUnavailable:
+                    Text("Não foi possível carregar o perfil do GitHub.")
+                    Button("Tentar novamente") { retry += 1 }
+                default:
+                    Button("Login") { showingLogin = true }
+                }
+                NavigationLink("Abrir projeto") {
+                    ProjectBoardView()
+                }
+                NavigationLink("Abrir Lista") {
+                    ListProjects(
+                        listProjects: [
+                            ProjectModel(
+                                name: "Primeiro",
+                                description: "Projeto teste",
+                                id: 1
+                            )
+                        ]
+                    )
+                }
+                NavigationLink("Abrir TasksList") {
+                    TaskListView(
+                        viewModel: container.makeTaskListViewModel()
+                    )
+                }
             }
-            NavigationLink("Abrir projeto") {
-                ProjectBoardView()
+            .navigationTitle("Dashboard")
+            .navigationDestination(isPresented: $showingLogin) {
+                LoginView(viewModel: session)
             }
-            .navigationTitle("Projetos")
-            NavigationLink("Abrir Lista") {
-                ListProjects(
-                    listProjects: [
-                        ProjectModel(
-                            name: "Primeiro",
-                            description: "Projeto teste",
-                            id: 1
-                        )
-                    ]
-                )
-            }
-            NavigationLink("Abrir TasksList") {
-                TaskListView(
-                    viewModel: AppContainer(useInMemoryStorage: true)
-                        .makeTaskListViewModel()
-                )
-            }
-            .navigationTitle("TasksList")
         }
-
+        .task(id: retry) {
+            await session.restoreSession()
+        }
     }
 }
 
@@ -57,5 +77,5 @@ struct TaskDetailView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(container: AppContainer(useInMemoryStorage: true))
 }

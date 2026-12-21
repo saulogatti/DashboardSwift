@@ -64,3 +64,9 @@ Dashboard/
 │       └── ProjectRowView.swift
 └── Views/
     └── Utils/                    # SimpleMessageButton, SimpleMessageView
+    
+
+Para implementar o fluxo de login usando o Github App
+API: https://github.com/login/device/code     
+
+https://docs.github.com/pt/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token

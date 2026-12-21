@@ -4,13 +4,11 @@ actor AuthManager {
     private var isLoggingOut = false
     private var refreshTask: Task<String, Error>?
     private let tokenStore: TokenStore
-    private let session: URLSession
-    private let refreshURL: URL
+    private let oauth: GitHubOAuthClient
 
-    init(refreshURL: URL, tokenStore: TokenStore, session: URLSession = .shared) {
-        self.refreshURL = refreshURL
+    init(tokenStore: TokenStore, oauth: GitHubOAuthClient) {
         self.tokenStore = tokenStore
-        self.session = session
+        self.oauth = oauth
     }
 
     func validToken() async throws -> String {
@@ -35,19 +33,7 @@ actor AuthManager {
                 throw URLError(.userAuthenticationRequired)
             }
 
-            var request = URLRequest(url: refreshURL)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(
-                RefreshTokenRequestDTO(refreshToken: credential.refreshToken)
-            )
-
-            let (data, response) = try await session.data(for: request)
-            guard let response = response as? HTTPURLResponse,
-                  (200...299).contains(response.statusCode) else {
-                throw URLError(.badServerResponse)
-            }
-            let tokens = try JSONDecoder().decode(TokenResponseDTO.self, from: data)
+            let tokens = try await oauth.refresh(credential.refreshToken)
             try Task.checkCancellation()
             try await tokenStore.save(tokens)
             return tokens.accessToken
