@@ -10,24 +10,45 @@ actor GitHubClient {
     }
 
     func request<T: Decodable & Sendable>(endpoint: String) async throws -> T {
+        let response = try await authenticatedResponse(endpoint: endpoint, query: [])
+        return try JSONDecoder().decode(T.self, from: response.data)
+    }
+
+    func page<Item: Decodable & Sendable>(
+        endpoint: String, query: [URLQueryItem]
+    ) async throws -> (items: [Item], hasNext: Bool) {
+        let response = try await authenticatedResponse(endpoint: endpoint, query: query)
+        let items = try JSONDecoder().decode([Item].self, from: response.data)
+        let links = response.http.value(forHTTPHeaderField: "Link")
+        return (items, links?.contains(#"rel="next""#) == true)
+    }
+
+    private func authenticatedResponse(
+        endpoint: String, query: [URLQueryItem]
+    ) async throws -> (data: Data, http: HTTPURLResponse) {
         guard let baseURL = URL(string: "https://api.github.com/") else {
             throw URLError(.badURL)
         }
-        var request = URLRequest(url: baseURL.appendingPathComponent(endpoint))
+        var url = baseURL.appendingPathComponent(endpoint)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
         let token = try await authManager.validToken()
-        let first = try await response(for: request, token: token)
-        if first.status == 401 {
+        var result = try await response(for: request, token: token)
+        if result.http.statusCode == 401 {
             let renewed = try await authManager.refreshToken(rejecting: token)
-            let retry = try await response(for: request, token: renewed)
-            return try decode(retry)
+            result = try await response(for: request, token: renewed)
         }
-        return try decode(first)
+        guard result.http.statusCode != 401 else { throw URLError(.userAuthenticationRequired) }
+        guard (200...299).contains(result.http.statusCode) else { throw URLError(.badServerResponse) }
+        return result
     }
 
-    private func response(for request: URLRequest, token: AuthManager.Token) async throws -> (data: Data, status: Int) {
+    private func response(
+        for request: URLRequest, token: AuthManager.Token
+    ) async throws -> (data: Data, http: HTTPURLResponse) {
         try Task.checkCancellation()
         var request = request
         request.setValue("Bearer \(token.value)", forHTTPHeaderField: "Authorization")
@@ -37,12 +58,6 @@ actor GitHubClient {
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
-        return (data, http.statusCode)
-    }
-
-    private func decode<T: Decodable>(_ response: (data: Data, status: Int)) throws -> T {
-        guard response.status != 401 else { throw URLError(.userAuthenticationRequired) }
-        guard (200...299).contains(response.status) else { throw URLError(.badServerResponse) }
-        return try JSONDecoder().decode(T.self, from: response.data)
+        return (data, http)
     }
 }

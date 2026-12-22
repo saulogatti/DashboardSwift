@@ -40,6 +40,10 @@ final class AppContainer {
     }
     
     // Fábrica (Factory) para criar as ViewModels já com suas dependências injetadas
+    func makeRepositoryListViewModel() -> RepositoryListViewModel {
+        RepositoryListViewModel(client: loginRepository.apiClient)
+    }
+
     func makeTaskListViewModel() -> TaskListViewModel {
         TaskListViewModel(repository: taskRepository)
     }

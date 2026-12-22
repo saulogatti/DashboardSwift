@@ -23,6 +23,11 @@ struct ContentView: View {
                         Text(user.name ?? user.login).font(.headline)
                         Text("@\(user.login)").foregroundStyle(.secondary)
                     }
+                    NavigationLink {
+                        RepositoryListView(viewModel: container.makeRepositoryListViewModel())
+                    } label: {
+                        Label("Repositórios", systemImage: "books.vertical")
+                    }
                 case .profileUnavailable:
                     Text("Não foi possível carregar o perfil do GitHub.")
                     Button("Tentar novamente") { retry += 1 }
