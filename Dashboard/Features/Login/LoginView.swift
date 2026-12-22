@@ -6,6 +6,11 @@
 //
 
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 struct LoginView: View {
     @State private var viewModel: LoginViewModel
@@ -41,8 +46,16 @@ struct LoginView: View {
                 Text(userCode)
                     .font(.system(.largeTitle, design: .monospaced).bold())
                     .textSelection(.enabled)
-                Link("Continuar no GitHub", destination: verificationURL)
-                    .buttonStyle(.borderedProminent)
+                HStack {
+                    Link("Continuar no GitHub", destination: verificationURL)
+                        .buttonStyle(.borderedProminent)
+                    Button("Copiar código", systemImage: "doc.on.doc") {
+                        copyCode(userCode)
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.bordered)
+                    .help("Copiar código")
+                }
                 ProgressView("Aguardando autorização…")
                 Button("Gerar novo código") {
                     attempt += 1
@@ -71,6 +84,15 @@ struct LoginView: View {
                 dismiss()
             }
         }
+    }
+
+    private func copyCode(_ code: String) {
+        #if canImport(UIKit)
+        UIPasteboard.general.string = code
+        #elseif canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(code, forType: .string)
+        #endif
     }
 }
 
