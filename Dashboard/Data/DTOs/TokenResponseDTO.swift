@@ -11,15 +11,7 @@ nonisolated struct TokenResponseDTO: Codable, Sendable {
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
         case expiresIn = "expires_in"
-        case refreshExpiresIn = "refresh_expires_in"
-    }
-}
-
-nonisolated struct RefreshTokenRequestDTO: Codable, Sendable {
-    let refreshToken: String
-
-    enum CodingKeys: String, CodingKey {
-        case refreshToken = "refresh_token"
+        case refreshExpiresIn = "refresh_token_expires_in"
     }
 }
 

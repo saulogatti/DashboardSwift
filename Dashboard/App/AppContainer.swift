@@ -13,9 +13,7 @@ import SwiftData
 @MainActor
 final class AppContainer {
     let modelContainer: ModelContainer
-    let tokenStore: TokenStore
-    let authManager: AuthManager
-    let apiClient: APIClient
+    let loginRepository: LoginRepository
     let taskRepository: TaskRepositoryProtocol
     
     init(useInMemoryStorage: Bool = false) {
@@ -30,23 +28,15 @@ final class AppContainer {
         }
         
 
-        // 2. Cria o cliente de API (struct sem estado)
-        let baseURL = URL(string: "https://api.github.com/")!
-        self.tokenStore = TokenStore()
-        self.authManager = AuthManager(refreshURL: baseURL, tokenStore: tokenStore)
-        self.apiClient = APIClient(
-            baseURL: baseURL,
-            authManager: authManager
-        )
-        
+        self.loginRepository = LoginRepository()
         // 3. Cria o Repository (actor isolado) injetando o container e a API
         self.taskRepository = TaskRepository(
             modelContainer: modelContainer,
-            apiClient: apiClient
+            apiClient: loginRepository.apiClient
         )
         
         // 💡 Dica: Se quiser testar com CoreData no futuro, basta comentar acima e usar:
-        // self.taskRepository = CoreDataTaskRepository(apiClient: apiClient)
+        // self.taskRepository = CoreDataTaskRepository(apiClient: loginRepository.apiClient)
     }
     
     // Fábrica (Factory) para criar as ViewModels já com suas dependências injetadas

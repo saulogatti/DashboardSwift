@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Dashboard
 
-nonisolated private struct MemoryCredentialStorage: CredentialStorage {
+nonisolated struct MemoryCredentialStorage: CredentialStorage {
     private var data: Data?
 
     func read() throws -> Data? { data }
@@ -74,12 +74,12 @@ struct TokenStoreTests {
         #expect(try await store.read()?.accessTokenExpiresAt == receivedAt.addingTimeInterval(400))
     }
 
+    @MainActor
     @Test func `Logout deletes the entire credential and is idempotent`() async throws {
         let store = TokenStore(storage: MemoryCredentialStorage())
         try await store.save(response, receivedAt: receivedAt)
         let authManager = AuthManager(
-            refreshURL: URL(fileURLWithPath: "/unused"),
-            tokenStore: store
+            tokenStore: store, oauth: GitHubOAuthClient()
         )
         try await authManager.logout()
         #expect(try await store.read() == nil)
@@ -101,7 +101,7 @@ struct TokenStoreTests {
 
     @Test func `Token DTO decodes and encodes snake case fields`() throws {
         let data = Data("""
-        {"access_token":"access","refresh_token":"refresh","expires_in":300,"refresh_expires_in":3600}
+        {"access_token":"access","refresh_token":"refresh","expires_in":300,"refresh_token_expires_in":3600}
         """.utf8)
         let decoded = try JSONDecoder().decode(TokenResponseDTO.self, from: data)
         let encoded = try JSONEncoder().encode(decoded)

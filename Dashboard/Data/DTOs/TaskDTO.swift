@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct TaskDTO: Decodable {
+nonisolated struct TaskDTO: Decodable, Sendable {
     let id: UUID
     let title: String
     let isCompleted: Bool
