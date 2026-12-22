@@ -29,9 +29,6 @@ struct ContentView: View {
                 default:
                     Button("Login") { showingLogin = true }
                 }
-                NavigationLink("Abrir projeto") {
-                    ProjectBoardView()
-                }
                 NavigationLink("Abrir Lista") {
                     ListProjects(
                         listProjects: [
@@ -57,22 +54,6 @@ struct ContentView: View {
         .task(id: retry) {
             await session.restoreSession()
         }
-    }
-}
-
-struct ProjectBoardView: View {
-    var body: some View {
-        NavigationLink("Abrir tarefa") {
-            TaskDetailView()
-        }
-        .navigationTitle("Quadro")
-    }
-}
-
-struct TaskDetailView: View {
-    var body: some View {
-        Text("Detalhes da tarefa")
-            .navigationTitle("Tarefa")
     }
 }
 

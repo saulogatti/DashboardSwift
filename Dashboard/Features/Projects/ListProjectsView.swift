@@ -19,12 +19,7 @@ struct ListProjects: View {
             } label: {
                 ProjectRowView(projectModel: project)
             }
-        
-                
-                
-                 
-                
-                
+   
 
         }
         .navigationTitle("Projetos")
@@ -37,14 +32,7 @@ struct ListProjects: View {
 
     }
 }
-struct ProjectDetailView: View {
-    let project: ProjectModel
-    
-    var body: some View {
-        Text(project.name)
-            .navigationTitle("Detalhes")
-    }
-}
+
 
 extension View {
     func simpleMessage(
