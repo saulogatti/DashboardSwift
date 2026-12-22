@@ -33,15 +33,13 @@ Dashboard/
 │   └── Repositories/             # Protocolos (LoginRepositoryProtocol, TaskRepositoryProtocol)
 ├── Data/                         # Implementações reais dos dados
 │   ├── DTOs/                     # Modelos de resposta da API (TaskDTO, TokenResponseDTO)
-│   ├── DataModels/               # Classes @Model do SwiftData (TaskEntity, LoginEntry)
+│   ├── DataModels/               # Modelo SwiftData (TaskEntity)
 │   └── Repositories/             # Lógica que une API + Banco (LoginRepository, TaskRepository)
 ├── Features/
 │   ├── ItemList/
 │   │   ├── TaskListViewModel.swift
 │   │   └── TaskListView.swift
 │   ├── Login/
-│   │   ├── FormUserModel.swift
-│   │   ├── FormUserView.swift
 │   │   ├── LoginViewModel.swift
 │   │   └── LoginView.swift
 │   └── Projects/

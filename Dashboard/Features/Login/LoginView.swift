@@ -6,6 +6,11 @@
 //
 
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 struct LoginView: View {
     @State private var viewModel: LoginViewModel
@@ -41,8 +46,16 @@ struct LoginView: View {
                 Text(userCode)
                     .font(.system(.largeTitle, design: .monospaced).bold())
                     .textSelection(.enabled)
-                Link("Continuar no GitHub", destination: verificationURL)
-                    .buttonStyle(.borderedProminent)
+                HStack {
+                    Link("Continuar no GitHub", destination: verificationURL)
+                        .buttonStyle(.borderedProminent)
+                    Button("Copiar código", systemImage: "doc.on.doc") {
+                        copyCode(userCode)
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.bordered)
+                    .help("Copiar código")
+                }
                 ProgressView("Aguardando autorização…")
                 Button("Gerar novo código") {
                     attempt += 1
@@ -72,8 +85,77 @@ struct LoginView: View {
             }
         }
     }
+
+    private func copyCode(_ code: String) {
+        #if canImport(UIKit)
+        UIPasteboard.general.string = code
+        #elseif canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(code, forType: .string)
+        #endif
+    }
 }
 
-#Preview {
-    LoginView(viewModel: LoginViewModel(repository: LoginRepository()))
+#if DEBUG
+private struct PreviewLoginRepository: LoginRepositoryProtocol {
+    enum Scenario {
+        case waitingForCode
+        case waitingForAuthorization
+        case error
+        case expired
+    }
+
+    let scenario: Scenario
+    let events = SessionEvents()
+
+    func authenticatedUser() async throws -> GitHubUser? { nil }
+
+    func requestDeviceCode() async throws -> DeviceCodeResponseDTO {
+        switch scenario {
+        case .waitingForCode:
+            try await waitForCancellation()
+        case .error:
+            throw URLError(.notConnectedToInternet)
+        case .waitingForAuthorization, .expired:
+            guard let url = URL(string: "https://github.com/login/device") else {
+                throw URLError(.badURL)
+            }
+            return DeviceCodeResponseDTO(
+                deviceCode: "preview", userCode: "ABCD-1234",
+                verificationUri: url, expiresIn: 900, interval: 5
+            )
+        }
+    }
+
+    func waitForAuthorization(_ code: DeviceCodeResponseDTO) async throws {
+        if scenario == .expired { throw DeviceAuthorizationError.expired }
+        try await waitForCancellation()
+    }
+
+    private func waitForCancellation() async throws -> Never {
+        while true {
+            try await Task.sleep(for: .seconds(3600))
+        }
+    }
 }
+
+private func loginPreview(_ scenario: PreviewLoginRepository.Scenario) -> some View {
+    LoginView(viewModel: LoginViewModel(repository: PreviewLoginRepository(scenario: scenario)))
+}
+
+#Preview("Aguardando código") {
+    loginPreview(.waitingForCode)
+}
+
+#Preview("Aguardando autorização") {
+    loginPreview(.waitingForAuthorization)
+}
+
+#Preview("Erro") {
+    loginPreview(.error)
+}
+
+#Preview("Código expirado") {
+    loginPreview(.expired)
+}
+#endif
